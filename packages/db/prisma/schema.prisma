@@ -1,0 +1,193 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  username      String    @unique
+  avatar        String?
+  bio           String?
+  socialLinks   Json?
+  isVerified    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  plugins       Plugin[]
+  ratings       Rating[]
+  collaborators Collaborator[]
+  comments      Comment[]
+  presets       Preset[]
+  presetPacks   PresetPack[]
+
+  @@index([email])
+  @@index([username])
+}
+
+model Plugin {
+  id            String    @id @default(uuid())
+  ownerId       String
+  name          String
+  description   String?
+  nodeGraphJson Json
+  category      String?
+  tags          String[]
+  isPublic      Boolean   @default(false)
+  version       String    @default("1.0.0")
+  rating        Float     @default(0)
+  downloadCount Int       @default(0)
+  price         Decimal   @default(0)
+  licenseType   String?
+  thumbnailUrl  String?
+  demoVideoUrl  String?
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  versions      PluginVersion[]
+  forks         PluginFork[] @relation("OriginalPlugin")
+  forkedFrom    PluginFork[] @relation("ForkedPlugin")
+  ratings       Rating[]
+  collaborators Collaborator[]
+  comments      Comment[]
+  presets       Preset[]
+  activityLogs  ActivityLog[]
+
+  @@index([ownerId])
+  @@index([isPublic])
+  @@index([category])
+  @@index([rating])
+  @@index([downloadCount])
+}
+
+model PluginVersion {
+  id             String   @id @default(uuid())
+  pluginId       String
+  versionNumber  String
+  nodeGraphJson  Json
+  changelog      String?
+  createdAt      DateTime @default(now())
+
+  plugin         Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+
+  @@index([pluginId])
+}
+
+model PluginFork {
+  id               String   @id @default(uuid())
+  originalPluginId String
+  forkedPluginId   String
+  createdAt        DateTime @default(now())
+
+  originalPlugin   Plugin   @relation("OriginalPlugin", fields: [originalPluginId], references: [id])
+  forkedPlugin     Plugin   @relation("ForkedPlugin", fields: [forkedPluginId], references: [id])
+
+  @@index([originalPluginId])
+  @@index([forkedPluginId])
+}
+
+model Rating {
+  id           String   @id @default(uuid())
+  pluginId     String
+  userId       String
+  rating       Int
+  reviewText   String?
+  helpfulCount Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  plugin       Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pluginId, userId])
+  @@index([pluginId])
+  @@index([userId])
+}
+
+model Collaborator {
+  id              String    @id @default(uuid())
+  pluginId        String
+  userId          String
+  permissionLevel String    @default("edit")
+  invitedAt       DateTime  @default(now())
+  acceptedAt      DateTime?
+
+  plugin          Plugin    @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pluginId, userId])
+  @@index([pluginId])
+  @@index([userId])
+}
+
+model Preset {
+  id              String   @id @default(uuid())
+  pluginId        String
+  userId          String
+  name            String
+  description     String?
+  parameterValues Json
+  createdAt       DateTime @default(now())
+
+  plugin          Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([pluginId])
+  @@index([userId])
+}
+
+model PresetPack {
+  id          String   @id @default(uuid())
+  creatorId   String
+  pluginId    String?
+  name        String
+  description String?
+  presets     Json
+  price       Decimal
+  createdAt   DateTime @default(now())
+
+  creator     User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+  @@index([pluginId])
+}
+
+model Comment {
+  id               String    @id @default(uuid())
+  pluginId         String
+  userId           String
+  parentCommentId  String?
+  text             String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  plugin           Plugin    @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentComment    Comment?  @relation("CommentReplies", fields: [parentCommentId], references: [id])
+  replies          Comment[] @relation("CommentReplies")
+
+  @@index([pluginId])
+  @@index([userId])
+  @@index([parentCommentId])
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  pluginId  String
+  userId    String?
+  action    String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  plugin    Plugin   @relation(fields: [pluginId], references: [id], onDelete: Cascade)
+
+  @@index([pluginId])
+  @@index([userId])
+  @@index([createdAt])
+}

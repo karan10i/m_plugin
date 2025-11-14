@@ -1,0 +1,33 @@
+{
+  "name": "@plugin-web/audio-engine",
+  "version": "1.0.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist",
+    "type-check": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/audioworklet": "^0.0.50",
+    "@types/web": "^0.0.117",
+    "typescript": "^5.3.3"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./nodes": {
+      "import": "./dist/nodes/index.js",
+      "types": "./dist/nodes/index.d.ts"
+    },
+    "./worklets": {
+      "import": "./dist/worklets/index.js",
+      "types": "./dist/worklets/index.d.ts"
+    }
+  }
+}
